@@ -1,0 +1,32 @@
+# Builds DDOBuilder.exe on GitHub's Windows runners, for testing a branch
+# without a local Visual Studio install. Run it from the Actions tab
+# ("Build DDOBuilder" > Run workflow) and download the exe from the run.
+name: Build DDOBuilder
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit to build
+        required: true
+        default: gear-planner-import
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: microsoft/setup-msbuild@v2
+
+      # The projects target the VS 2019 toolset (v142); the runner has VS 2022 (v143).
+      - name: Build
+        run: msbuild DDOBuilder.sln /m /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DDOBuilder-exe
+          path: Output/DDOBuilder.exe
+          if-no-files-found: error
